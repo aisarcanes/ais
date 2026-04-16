@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clarity Session — AIS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Tenor+Sans&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --dust: #f4f1eb;
+    --gold: #9a7c4f;
+    --gold-light: #c4a97a;
+    --mid: #6b6b65;
+    --line: rgba(26,26,24,0.12);
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--dust);
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 300;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+  }
+
+  /* LANG TOGGLE */
+  .lang-toggle {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    z-index: 50;
+    display: flex;
+    gap: 0;
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .lang-btn {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+
+  .lang-btn:first-child { border-right: none; }
+  .lang-btn.active { background: var(--gold); color: var(--dust); }
+  .lang-btn:hover:not(.active) { background: rgba(154,124,79,0.1); }
+
+  /* HEADER */
+  header {
+    padding: 5rem 2rem 3rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .ais-mark {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+
+  .rule {
+    width: 1px;
+    height: 60px;
+    background: var(--gold);
+    margin: 0 auto 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.4s;
+  }
+
+  h1 {
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.6s;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .subtitle {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-top: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.8s;
+  }
+
+  /* SECTIONS */
+  section {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 4rem 2rem;
+  }
+
+  .divider {
+    width: 40px;
+    height: 1px;
+    background: var(--gold);
+    margin: 0 auto 3rem;
+  }
+
+  /* PROBLEM */
+  .problem {
+    text-align: center;
+  }
+
+  .problem p {
+    font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .problem p + p {
+    margin-top: 1.5rem;
+    font-style: normal;
+    font-size: 1rem;
+    color: var(--mid);
+  }
+
+  /* FOR WHO */
+  .for-who {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 3rem 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+
+  .for-who-col h3 {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+  }
+
+  .for-who-col ul {
+    list-style: none;
+  }
+
+  .for-who-col ul li {
+    font-size: 0.95rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+
+  .for-who-col ul li:last-child { border-bottom: none; }
+
+  .for-who-col.not ul li {
+    color: var(--mid);
+    text-decoration: none;
+    font-style: italic;
+  }
+
+  /* DELIVERABLES */
+  .deliverables { text-align: center; }
+
+  .deliverables h2 {
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+    font-weight: 300;
+    margin-bottom: 3rem;
+  }
+
+  .deliver-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .deliver-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .deliver-item:first-child { border-top: 1px solid var(--line); }
+
+  .deliver-num {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    min-width: 2rem;
+    padding-top: 0.2rem;
+  }
+
+  .deliver-text {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* FORMAT */
+  .format-grid {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+
+  .format-item {
+    text-align: center;
+  }
+
+  .format-val {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-weight: 300;
+    color: var(--gold);
+    display: block;
+    line-height: 1;
+  }
+
+  .format-label {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-top: 0.5rem;
+    display: block;
+  }
+
+  /* PRICE + CTA */
+  .cta-section {
+    text-align: center;
+    padding: 5rem 2rem;
+    background: var(--ink);
+    color: var(--dust);
+    max-width: 100%;
+  }
+
+  .price {
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 300;
+    letter-spacing: 0.02em;
+    color: var(--dust);
+    line-height: 1;
+    display: block;
+  }
+
+  .price-note {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    margin-top: 0.75rem;
+    display: block;
+  }
+
+  .cta-text {
+    max-width: 480px;
+    margin: 3rem auto 2.5rem;
+    font-size: 1rem;
+    color: rgba(244,241,235,0.7);
+    line-height: 1.7;
+  }
+
+  .cta-btn {
+    display: inline-block;
+    padding: 1rem 3rem;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.3s ease;
+  }
+
+  .cta-btn:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* LANGUAGE CONTENT */
+  [data-lang] { display: none; }
+  .lang-fr [data-lang="fr"] { display: block; }
+  .lang-en [data-lang="en"] { display: block; }
+  .lang-fr [data-lang="fr"].inline { display: inline; }
+  .lang-en [data-lang="en"].inline { display: inline; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .for-who { grid-template-columns: 1fr; gap: 2rem; }
+    .format-grid { gap: 2rem; }
+    .lang-toggle { top: 1rem; right: 1rem; }
+  }
+</style>
+</head>
+<body class="lang-fr">
+
+<!-- Lang Toggle -->
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('fr')">FR</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<!-- Header -->
+<header>
+  <span class="ais-mark">Art Intelligence Strategy</span>
+  <div class="rule"></div>
+  <h1>
+    <span data-lang="fr">La <em>Clarity</em><br>Session</span>
+    <span data-lang="en">The <em>Clarity</em><br>Session</span>
+  </h1>
+  <p class="subtitle">
+    <span data-lang="fr">Diagnostic stratégique · Session unique</span>
+    <span data-lang="en">Strategic diagnosis · Single session</span>
+  </p>
+</header>
+
+<!-- Problem -->
+<section class="problem reveal">
+  <div class="divider"></div>
+  <div data-lang="fr">
+    <p>À un moment charnière, ce dont vous avez besoin n'est pas plus de travail.<br>C'est un regard extérieur, lucide, sans conflit d'intérêt.</p>
+    <p>Un professionnel qui lit votre situation telle qu'elle est — et vous dit ce que personne d'autre ne vous dira.</p>
+  </div>
+  <div data-lang="en">
+    <p>At a pivotal moment, what you need is not more work.<br>It is an outside perspective — clear-eyed, with no agenda.</p>
+    <p>A professional who reads your situation as it is — and tells you what no one else will.</p>
+  </div>
+</section>
+
+<!-- For Who -->
+<section class="reveal">
+  <div class="divider"></div>
+  <div class="for-who">
+    <div class="for-who-col">
+      <h3 data-lang="fr">Pour vous, si</h3>
+      <h3 data-lang="en">For you, if</h3>
+      <ul>
+        <li data-lang="fr">Vous approchez d'une exposition solo décisive</li>
+        <li data-lang="en">A solo exhibition is approaching</li>
+
+        <li data-lang="fr">Votre galerie vous lâche — ou vous envisagez de la quitter</li>
+        <li data-lang="en">Your gallery is stepping back — or you are considering leaving</li>
+
+        <li data-lang="fr">Vous vous positionnez sur un nouveau marché géographique</li>
+        <li data-lang="en">You are moving into a new geographic market</li>
+
+        <li data-lang="fr">Votre pricing ne reflète plus votre trajectoire</li>
+        <li data-lang="en">Your pricing no longer reflects your trajectory</li>
+
+        <li data-lang="fr">Une décision ne peut pas attendre</li>
+        <li data-lang="en">A decision cannot wait</li>
+      </ul>
+    </div>
+    <div class="for-who-col not">
+      <h3 data-lang="fr">Pas pour vous, si</h3>
+      <h3 data-lang="en">Not for you, if</h3>
+      <ul>
+        <li data-lang="fr">Vous cherchez de la réassurance</li>
+        <li data-lang="en">You are looking for reassurance</li>
+
+        <li data-lang="fr">Vous n'êtes pas prêt à entendre une lecture franche</li>
+        <li data-lang="en">You are not ready for an unfiltered assessment</li>
+
+        <li data-lang="fr">Vous souhaitez un accompagnement long terme</li>
+        <li data-lang="en">You are looking for ongoing support</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Deliverables -->
+<section class="deliverables reveal">
+  <div class="divider"></div>
+  <h2 data-lang="fr">Ce que vous repartez avec</h2>
+  <h2 data-lang="en">What you leave with</h2>
+
+  <div class="deliver-grid">
+    <div class="deliver-item">
+      <span class="deliver-num">01</span>
+      <span class="deliver-text" data-lang="fr">Une lecture précise de votre position réelle sur le marché</span>
+      <span class="deliver-text" data-lang="en">A precise reading of your actual market position</span>
+    </div>
+    <div class="deliver-item">
+      <span class="deliver-num">02</span>
+      <span class="deliver-text" data-lang="fr">L'identification de votre angle mort principal</span>
+      <span class="deliver-text" data-lang="en">Identification of your primary blind spot</span>
+    </div>
+    <div class="deliver-item">
+      <span class="deliver-num">03</span>
+      <span class="deliver-text" data-lang="fr">2 à 3 priorités séquencées pour la prochaine étape</span>
+      <span class="deliver-text" data-lang="en">2 to 3 sequenced priorities for your next move</span>
+    </div>
+    <div class="deliver-item">
+      <span class="deliver-num">04</span>
+      <span class="deliver-text" data-lang="fr">Un document de synthèse transmis sous 48 heures</span>
+      <span class="deliver-text" data-lang="en">A written synthesis delivered within 48 hours</span>
+    </div>
+  </div>
+</section>
+
+<!-- Format -->
+<section class="reveal" style="text-align:center;">
+  <div class="divider"></div>
+  <div class="format-grid">
+    <div class="format-item">
+      <span class="format-val">90'</span>
+      <span class="format-label" data-lang="fr">Durée</span>
+      <span class="format-label" data-lang="en">Duration</span>
+    </div>
+    <div class="format-item">
+      <span class="format-val" style="font-size:1.8rem; padding-top:0.3rem;">Visio</span>
+      <span class="format-label" data-lang="fr">ou présentiel</span>
+      <span class="format-label" data-lang="en">or in person</span>
+    </div>
+    <div class="format-item">
+      <span class="format-val">48h</span>
+      <span class="format-label" data-lang="fr">Synthèse écrite</span>
+      <span class="format-label" data-lang="en">Written synthesis</span>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section reveal" style="padding: 5rem 2rem;">
+  <span class="price">600 €</span>
+  <span class="price-note" data-lang="fr">Session unique — sans engagement</span>
+  <span class="price-note" data-lang="en">Single session — no commitment</span>
+
+  <p class="cta-text" data-lang="fr">
+    La Clarity Session n'est pas un appel découverte.<br>
+    C'est une heure et demie de travail réel, avec quelqu'un qui connaît ce marché depuis 25 ans.
+  </p>
+  <p class="cta-text" data-lang="en">
+    The Clarity Session is not a discovery call.<br>
+    It is ninety minutes of real work, with someone who has known this market for 25 years.
+  </p>
+
+  <a class="cta-btn" href="mailto:contact@ais-advisory.com">
+    <span data-lang="fr">Prendre contact</span>
+    <span data-lang="en">Get in touch</span>
+  </a>
+</section>
+
+<footer>
+  <span>AIS — Art Intelligence Strategy</span>
+</footer>
+
+<script>
+  function setLang(lang) {
+    document.body.className = 'lang-' + lang;
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent === lang.toUpperCase());
+    });
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

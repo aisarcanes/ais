@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategic Diagnostic — AIS™</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Tenor+Sans&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --dust: #f4f1eb;
+    --gold: #9a7c4f;
+    --gold-light: #c4a97a;
+    --mid: #6b6b65;
+    --line: rgba(26,26,24,0.12);
+    --error: #8b3a3a;
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--dust);
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 300;
+    line-height: 1.75;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+  }
+
+  .lang-toggle {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    z-index: 50;
+    display: flex;
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .lang-btn {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    font-size: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+  .lang-btn:first-child { border-right: none; }
+  .lang-btn.active { background: var(--gold); color: var(--dust); }
+  .lang-btn:hover:not(.active) { background: rgba(154,124,79,0.1); }
+
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    background: var(--gold);
+    transition: width 0.4s ease;
+    z-index: 60;
+  }
+
+  .container { max-width: 640px; margin: 0 auto; padding: 0 2rem; }
+
+  header { padding: 5rem 2rem 2rem; text-align: center; }
+
+  .ais-mark {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 2.5rem;
+  }
+
+  .rule { width: 1px; height: 50px; background: var(--gold); margin: 0 auto 2rem; }
+
+  h1 {
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 300;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+
+  .header-sub {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-top: 1.2rem;
+  }
+
+  .intro { padding: 3rem 2rem; text-align: center; max-width: 640px; margin: 0 auto; }
+  .intro p { font-size: 1.05rem; color: var(--mid); line-height: 1.75; }
+
+  .start-btn {
+    display: inline-block;
+    margin-top: 2.5rem;
+    padding: 0.9rem 2.8rem;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.3s ease;
+  }
+  .start-btn:hover { background: var(--gold); color: var(--dust); }
+
+  #quiz-section { display: none; }
+
+  .question-wrap {
+    padding: 4rem 2rem;
+    max-width: 640px;
+    margin: 0 auto;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-counter {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 2rem;
+  }
+
+  .q-text {
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+    font-weight: 300;
+    line-height: 1.4;
+    margin-bottom: 2.5rem;
+  }
+
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 1rem 1.5rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1rem;
+    font-weight: 300;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    line-height: 1.5;
+  }
+  .option-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .option-btn.selected { border-color: var(--gold); background: rgba(154,124,79,0.08); color: var(--gold); }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2.5rem;
+  }
+
+  .nav-btn {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: var(--mid);
+    transition: color 0.2s;
+  }
+  .nav-btn:hover { color: var(--gold); }
+  .nav-btn.primary { padding: 0.8rem 2rem; border: 1px solid var(--gold); color: var(--gold); }
+  .nav-btn.primary:hover { background: var(--gold); color: var(--dust); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  #email-section {
+    display: none;
+    padding: 4rem 2rem;
+    max-width: 640px;
+    margin: 0 auto;
+    text-align: center;
+    animation: fadeUp 0.5s ease forwards;
+  }
+
+  #email-section h2 {
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 300;
+    margin-bottom: 1rem;
+  }
+
+  #email-section p { font-size: 1rem; color: var(--mid); margin-bottom: 2.5rem; line-height: 1.7; }
+
+  .email-input-wrap { display: flex; flex-direction: column; gap: 1rem; max-width: 400px; margin: 0 auto; }
+
+  .field-input {
+    width: 100%;
+    padding: 0.9rem 1.2rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1rem;
+    font-weight: 300;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field-input:focus { border-color: var(--gold); }
+  .field-input::placeholder { color: var(--mid); font-style: italic; }
+
+  .submit-btn {
+    padding: 0.9rem 2rem;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 0.5rem;
+  }
+  .submit-btn:hover { background: var(--gold); color: var(--dust); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #result-section {
+    display: none;
+    padding: 4rem 2rem 6rem;
+    max-width: 640px;
+    margin: 0 auto;
+    text-align: center;
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .result-label {
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+    display: block;
+  }
+
+  #result-section h2 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+  }
+
+  #result-section p {
+    font-size: 1.05rem;
+    color: var(--mid);
+    line-height: 1.8;
+    margin-bottom: 2.5rem;
+  }
+
+  .divider-gold { width: 40px; height: 1px; background: var(--gold); margin: 2rem auto; }
+
+  .result-cta-btn {
+    display: inline-block;
+    padding: 0.9rem 2.5rem;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    font-family: 'Tenor Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.3s ease;
+  }
+  .result-cta-btn:hover { background: var(--ink); color: var(--dust); }
+
+  [data-lang] { display: none; }
+  .lang-fr [data-lang="fr"],
+  .lang-en [data-lang="en"] { display: block; }
+  .lang-fr span[data-lang="fr"],
+  .lang-en span[data-lang="en"] { display: inline; }
+
+  @media (max-width: 480px) {
+    .lang-toggle { top: 1rem; right: 1rem; }
+    header { padding-top: 4rem; }
+  }
+</style>
+</head>
+<body class="lang-fr">
+
+<div class="progress-bar" id="progress"></div>
+
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('fr')">FR</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<header>
+  <span class="ais-mark">Art Intelligence Strategy</span>
+  <div class="rule"></div>
+  <h1>
+    <span data-lang="fr">Où en êtes-vous<br><em>vraiment</em> ?</span>
+    <span data-lang="en">Where do you<br><em>actually</em> stand?</span>
+  </h1>
+  <p class="header-sub">
+    <span data-lang="fr">Diagnostic stratégique · AIS™</span>
+    <span data-lang="en">Strategic diagnostic · AIS™</span>
+  </p>
+</header>
+
+<div class="intro" id="intro-section">
+  <p data-lang="fr">8 questions. Un diagnostic personnalisé vous sera transmis par email sous 48 heures.<br>Pas un score automatique. Une lecture réelle de votre situation.</p>
+  <p data-lang="en">8 questions. A personalised diagnostic will be sent to you by email within 48 hours.<br>Not an automated score. A real reading of your situation.</p>
+  <button class="start-btn" onclick="startQuiz()">
+    <span data-lang="fr">Commencer</span>
+    <span data-lang="en">Begin</span>
+  </button>
+</div>
+
+<div id="quiz-section">
+  <div class="question-wrap" id="question-wrap"></div>
+</div>
+
+<div id="email-section">
+  <h2>
+    <span data-lang="fr">Recevoir votre diagnostic</span>
+    <span data-lang="en">Receive your diagnostic</span>
+  </h2>
+  <p data-lang="fr">Entrez votre prénom et votre email. Votre diagnostic personnalisé vous sera transmis sous 48 heures.</p>
+  <p data-lang="en">Enter your first name and email. Your personalised diagnostic will be sent within 48 hours.</p>
+  <div class="email-input-wrap">
+    <input type="text" class="field-input" id="user-name" placeholder="Prénom / First name" />
+    <input type="email" class="field-input" id="user-email" placeholder="Email" />
+    <button class="submit-btn" id="submit-btn" onclick="submitForm()">
+      <span data-lang="fr">Envoyer mes réponses</span>
+      <span data-lang="en">Send my answers</span>
+    </button>
+  </div>
+</div>
+
+<div id="result-section">
+  <span class="result-label">AIS™</span>
+  <h2 id="result-title"></h2>
+  <div class="divider-gold"></div>
+  <p data-lang="fr">Vos réponses ont bien été reçues. Je les lirai personnellement et vous transmettrai un diagnostic dans les 48 heures.</p>
+  <p data-lang="en">Your answers have been received. I will read them personally and send you a diagnostic within 48 hours.</p>
+  <a class="result-cta-btn" href="https://aisarcanes.com">
+    <span data-lang="fr">Retour sur aisarcanes.com</span>
+    <span data-lang="en">Back to aisarcanes.com</span>
+  </a>
+</div>
+
+<script>
+let currentLang = 'fr';
+let currentQ = 0;
+let answers = [];
+
+const questions = [
+  {
+    fr: "Quel moment traversez-vous en ce moment ?",
+    en: "What moment are you navigating right now?",
+    options: [
+      { fr: "Je prépare une exposition ou une présentation majeure", en: "I am preparing a major exhibition or presentation" },
+      { fr: "Ma relation avec ma galerie est en train de changer", en: "My relationship with my gallery is shifting" },
+      { fr: "Je veux accéder à un nouveau marché géographique", en: "I want to enter a new geographic market" },
+      { fr: "Je suis à un tournant dans mon positionnement ou mon pricing", en: "I am at a turning point in my positioning or pricing" }
+    ]
+  },
+  {
+    fr: "Comment décririez-vous votre présence sur le marché actuellement ?",
+    en: "How would you describe your current market presence?",
+    options: [
+      { fr: "Reconnue dans un cercle restreint, peu visible au-delà", en: "Recognised in a small circle, little visibility beyond" },
+      { fr: "En transition — j'ai percé quelque chose mais je ne sais pas encore quoi", en: "In transition — I have broken through something but don't yet know what" },
+      { fr: "Établie, mais je sens que je plafonne", en: "Established, but I feel I am plateauing" },
+      { fr: "Je construis encore ma légitimité", en: "I am still building my legitimacy" }
+    ]
+  },
+  {
+    fr: "Quelle est votre relation actuelle avec votre galerie ou structure de représentation ?",
+    en: "What is your current relationship with your gallery or representation?",
+    options: [
+      { fr: "Solide et productive", en: "Solid and productive" },
+      { fr: "En tension ou en questionnement", en: "Tense or under question" },
+      { fr: "Je n'en ai pas — je cherche", en: "I don't have one — I am looking" },
+      { fr: "Je fonctionne en autonomie, par choix", en: "I operate independently, by choice" }
+    ]
+  },
+  {
+    fr: "Quelle est votre principale source de revenus artistiques aujourd'hui ?",
+    en: "What is your primary source of artistic income today?",
+    options: [
+      { fr: "Ventes via galerie", en: "Gallery sales" },
+      { fr: "Ventes directes — collectionneurs, studios, ateliers", en: "Direct sales — collectors, studios, ateliers" },
+      { fr: "Commandes, résidences, institutions", en: "Commissions, residencies, institutions" },
+      { fr: "Mes revenus artistiques sont encore instables", en: "My artistic income is still unstable" }
+    ]
+  },
+  {
+    fr: "Quel est votre angle mort — ce que vous sentez ne pas voir clairement ?",
+    en: "What is your blind spot — what you sense you are not seeing clearly?",
+    options: [
+      { fr: "Mon positionnement réel aux yeux du marché", en: "My real positioning in the eyes of the market" },
+      { fr: "La prochaine étape stratégique logique", en: "The logical next strategic step" },
+      { fr: "Comment valoriser correctement mon travail", en: "How to correctly value my work" },
+      { fr: "Les bons interlocuteurs à activer", en: "The right contacts to activate" }
+    ]
+  },
+  {
+    fr: "Comment prenez-vous vos décisions stratégiques importantes ?",
+    en: "How do you make important strategic decisions?",
+    options: [
+      { fr: "Seul·e — intuition et expérience", en: "Alone — intuition and experience" },
+      { fr: "Avec ma galerie ou un agent", en: "With my gallery or an agent" },
+      { fr: "Je consulte des pairs ou un mentor", en: "I consult peers or a mentor" },
+      { fr: "Je n'ai pas vraiment de processus structuré", en: "I don't really have a structured process" }
+    ]
+  },
+  {
+    fr: "Dans 18 mois, quelle serait la situation idéale pour votre carrière ?",
+    en: "In 18 months, what would the ideal situation look like for your career?",
+    options: [
+      { fr: "Une représentation dans une ou plusieurs galeries de référence", en: "Representation in one or more significant galleries" },
+      { fr: "Une présence affirmée sur un marché international précis", en: "A confirmed presence in a specific international market" },
+      { fr: "Une autonomie économique réelle", en: "Real economic independence" },
+      { fr: "Une reconnaissance institutionnelle — musées, collections publiques", en: "Institutional recognition — museums, public collections" }
+    ]
+  },
+  {
+    fr: "Qu'est-ce qui vous a poussé à faire ce diagnostic aujourd'hui ?",
+    en: "What prompted you to take this diagnostic today?",
+    options: [
+      { fr: "Une décision imminente que je ne peux pas différer", en: "An imminent decision I cannot defer" },
+      { fr: "Une sensation de stagnation ou de flou stratégique", en: "A feeling of stagnation or strategic blur" },
+      { fr: "Une opportunité qui se présente et que je veux saisir correctement", en: "An opportunity that has appeared and I want to approach well" },
+      { fr: "L'envie d'un regard extérieur honnête", en: "The desire for an honest outside perspective" }
+    ]
+  }
+];
+
+function setLang(lang) {
+  currentLang = lang;
+  document.body.className = 'lang-' + lang;
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent === lang.toUpperCase());
+  });
+  if (document.getElementById('quiz-section').style.display !== 'none') {
+    renderQuestion();
+  }
+}
+
+function startQuiz() {
+  document.getElementById('intro-section').style.display = 'none';
+  document.getElementById('quiz-section').style.display = 'block';
+  currentQ = 0;
+  answers = [];
+  renderQuestion();
+  updateProgress();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const lang = currentLang;
+  const counterText = lang === 'fr'
+    ? `Question ${currentQ + 1} sur ${questions.length}`
+    : `Question ${currentQ + 1} of ${questions.length}`;
+  const prevLabel = lang === 'fr' ? 'Précédent' : 'Previous';
+  const nextLabel = currentQ === questions.length - 1
+    ? (lang === 'fr' ? 'Voir mes résultats' : 'See my results')
+    : (lang === 'fr' ? 'Suivant' : 'Next');
+
+  document.getElementById('question-wrap').innerHTML = `
+    <div class="q-counter">${counterText}</div>
+    <p class="q-text">${q[lang]}</p>
+    <ul class="options-list">
+      ${q.options.map((opt, i) => `
+        <li>
+          <button class="option-btn ${answers[currentQ] === i ? 'selected' : ''}"
+            onclick="selectOption(${i})">${opt[lang]}</button>
+        </li>
+      `).join('')}
+    </ul>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="prevQuestion()" ${currentQ === 0 ? 'disabled' : ''}>${prevLabel}</button>
+      <button class="nav-btn primary" onclick="nextQuestion()" ${answers[currentQ] === undefined ? 'disabled' : ''}>${nextLabel}</button>
+    </div>
+  `;
+}
+
+function selectOption(i) {
+  answers[currentQ] = i;
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if (answers[currentQ] === undefined) return;
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    updateProgress();
+    renderQuestion();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showEmailGate();
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    updateProgress();
+    renderQuestion();
+  }
+}
+
+function updateProgress() {
+  const pct = (currentQ / questions.length) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function showEmailGate() {
+  document.getElementById('quiz-section').style.display = 'none';
+  document.getElementById('email-section').style.display = 'block';
+  document.getElementById('progress').style.width = '95%';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function submitForm() {
+  const name = document.getElementById('user-name').value.trim();
+  const email = document.getElementById('user-email').value.trim();
+
+  if (!name || !email || !email.includes('@')) {
+    alert(currentLang === 'fr'
+      ? 'Merci de renseigner votre prénom et votre email.'
+      : 'Please enter your first name and email.');
+    return;
+  }
+
+  document.getElementById('submit-btn').disabled = true;
+
+  // Build answers summary
+  const summary = answers.map((ans, i) => {
+    const q = questions[i];
+    return `Q${i+1}: ${q.en}\nA: ${q.options[ans].en}`;
+  }).join('\n\n');
+
+  const formData = new FormData();
+  formData.append('name', name);
+  formData.append('email', email);
+  formData.append('language', currentLang.toUpperCase());
+  formData.append('answers', summary);
+  formData.append('_subject', `AIS Diagnostic — ${name}`);
+  formData.append('_replyto', email);
+
+  try {
+    const response = await fetch('https://formspree.io/f/xpqkpzew', {
+      method: 'POST',
+      body: formData,
+      headers: { 'Accept': 'application/json' }
+    });
+
+    if (response.ok) {
+      document.getElementById('email-section').style.display = 'none';
+      document.getElementById('result-section').style.display = 'block';
+      document.getElementById('progress').style.width = '100%';
+      document.getElementById('result-title').textContent = currentLang === 'fr'
+        ? `${name}, vos réponses ont été reçues.`
+        : `${name}, your answers have been received.`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      throw new Error('Form submission failed');
+    }
+  } catch (err) {
+    document.getElementById('submit-btn').disabled = false;
+    alert(currentLang === 'fr'
+      ? 'Une erreur est survenue. Veuillez réessayer.'
+      : 'An error occurred. Please try again.');
+  }
+}
+</script>
+</body>
+</html>
